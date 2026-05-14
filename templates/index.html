@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESAGORA — Eskişehir Etkinlik Öneri Sistemi</title>
+<style>
+  :root {
+    --primary: #6c47ff;
+    --primary-light: #ede9ff;
+    --bg: #f6f7fb;
+    --card: #fff;
+    --text: #1a1a2e;
+    --muted: #777;
+    --border: #e8e8f0;
+    --radius: 12px;
+    --shadow: 0 2px 16px rgba(108,71,255,.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); }
+
+  /* NAV */
+  nav { background: var(--primary); color: #fff; padding: 0 32px;
+        display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  nav .logo { font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+  nav .tagline { font-size: 13px; opacity: .8; }
+
+  /* LAYOUT */
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px; }
+
+  /* SEARCH BAR */
+  .search-bar { display: flex; gap: 10px; margin-bottom: 24px; }
+  .search-bar input, .search-bar select {
+    padding: 10px 16px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; outline: none; }
+  .search-bar input { flex: 1; }
+  .search-bar input:focus { border-color: var(--primary); }
+  .search-bar button { background: var(--primary); color: #fff; border: none;
+    padding: 10px 20px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+  .tab { padding: 8px 20px; border-radius: 20px; border: 1px solid var(--border);
+         background: var(--card); cursor: pointer; font-size: 13px; font-weight: 500; }
+  .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* CARDS GRID */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: 18px; }
+
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+          overflow: hidden; transition: transform .15s, box-shadow .15s; cursor: pointer; }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 6px 24px rgba(108,71,255,.14); }
+
+  .card-img { height: 120px; background: var(--primary-light);
+              display: flex; align-items: center; justify-content: center; font-size: 40px; }
+  .card-body { padding: 14px 16px; }
+  .card-title { font-weight: 600; font-size: 15px; margin-bottom: 6px;
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-meta { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag { background: var(--primary-light); color: var(--primary); padding: 2px 8px;
+         border-radius: 10px; font-size: 11px; font-weight: 500; }
+  .score-badge { float: right; background: #e8f5e9; color: #2e7d32; padding: 2px 8px;
+                 border-radius: 10px; font-size: 11px; font-weight: 600; }
+
+  /* USER PANEL */
+  .panel { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+           padding: 20px; margin-bottom: 24px; }
+  .panel h3 { font-size: 15px; margin-bottom: 12px; }
+  .panel select, .panel input { padding: 8px 12px; border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13px; margin-right: 8px; outline: none; }
+  .panel button { background: var(--primary); color: #fff; border: none;
+    padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .panel button.secondary { background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); }
+
+  /* STATS ROW */
+  .stats { display: flex; gap: 16px; margin-bottom: 24px; }
+  .stat-box { background: var(--card); border-radius: var(--radius); padding: 16px 24px;
+              box-shadow: var(--shadow); text-align: center; flex: 1; }
+  .stat-num { font-size: 28px; font-weight: 700; color: var(--primary); }
+  .stat-label { font-size: 12px; color: var(--muted); }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45);
+                   z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 16px; max-width: 560px; width: 90%;
+           padding: 28px; max-height: 80vh; overflow-y: auto; }
+  .modal h2 { margin-bottom: 12px; }
+  .modal-meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; line-height: 1.8; }
+  .modal-close { float: right; cursor: pointer; font-size: 22px; color: var(--muted); }
+  .similar-title { font-weight: 600; margin: 18px 0 10px; }
+  .similar-list { display: flex; flex-direction: column; gap: 8px; }
+  .similar-item { padding: 10px 14px; border: 1px solid var(--border);
+                  border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .similar-item:hover { border-color: var(--primary); background: var(--primary-light); }
+
+  /* LOADING */
+  .loading { text-align: center; padding: 60px; color: var(--muted); font-size: 16px; }
+  .empty { text-align: center; padding: 60px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🎪 ESAGORA</div>
+  <div class="tagline">Eskişehir Etkinlik Öneri Sistemi</div>
+</nav>
+
+<div class="container">
+
+  <!-- Stats -->
+  <div class="stats" id="stats">
+    <div class="stat-box"><div class="stat-num" id="s-events">—</div><div class="stat-label">Etkinlik</div></div>
+    <div class="stat-box"><div class="stat-num" id="s-users">—</div><div class="stat-label">Kullanıcı</div></div>
+    <div class="stat-box"><div class="stat-num" id="s-tags">—</div><div class="stat-label">Etiket</div></div>
+  </div>
+
+  <!-- User Panel -->
+  <div class="panel">
+    <h3>🎯 Kişiselleştirilmiş Öneriler</h3>
+    <select id="user-select"><option value="">— Kullanıcı seç —</option></select>
+    <button onclick="loadRecommendations()">Öner</button>
+    <button class="secondary" onclick="loadPopular()">Popüler Etkinlikler</button>
+  </div>
+
+  <!-- Search -->
+  <div class="search-bar">
+    <input id="search-input" type="text" placeholder="Etkinlik ara..." oninput="debounceSearch()">
+    <button onclick="searchEvents()">Ara</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" id="tab-all" onclick="switchTab('all')">Tüm Etkinlikler</div>
+    <div class="tab" id="tab-rec" onclick="switchTab('rec')">Öneriler</div>
+    <div class="tab" id="tab-pop" onclick="switchTab('pop')">Popüler</div>
+  </div>
+
+  <!-- Grid -->
+  <div class="grid" id="grid"><div class="loading">Yükleniyor...</div></div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal" id="modal-content">
+    <span class="modal-close" onclick="closeModalBtn()">✕</span>
+    <h2 id="m-title"></h2>
+    <div class="modal-meta" id="m-meta"></div>
+    <p id="m-desc"></p>
+    <div class="card-tags" id="m-tags" style="margin-top:12px"></div>
+    <div class="similar-title">Benzer Etkinlikler</div>
+    <div class="similar-list" id="m-similar"></div>
+  </div>
+</div>
+
+<script>
+const API = "";
+let currentTab = "all";
+let searchTimer = null;
+let allEvents = [];
+let recommendations = [];
+let popular = [];
+
+const EMOJI = {
+  müzik: "🎵", konser: "🎸", spor: "⚽", tiyatro: "🎭", film: "🎬",
+  workshop: "🛠", sanat: "🎨", dans: "💃", yemek: "🍽", doğa: "🌿",
+  eğitim: "📚", festival: "🎪", teknoloji: "💻", default: "📅"
+};
+
+function getEmoji(tags) {
+  for (const tag of (tags || [])) {
+    const t = tag.toLowerCase();
+    for (const key of Object.keys(EMOJI)) {
+      if (t.includes(key)) return EMOJI[key];
+    }
+  }
+  return EMOJI.default;
+}
+
+async function fetchJSON(url) {
+  const r = await fetch(url);
+  return r.json();
+}
+
+async function init() {
+  const stats = await fetchJSON(`${API}/api/stats`);
+  document.getElementById("s-events").textContent = stats.total_events;
+  document.getElementById("s-users").textContent = stats.total_users;
+  document.getElementById("s-tags").textContent = stats.unique_tags;
+
+  const users = await fetchJSON(`${API}/api/users`);
+  const sel = document.getElementById("user-select");
+  users.forEach(u => {
+    const opt = document.createElement("option");
+    opt.value = u; opt.textContent = u;
+    sel.appendChild(opt);
+  });
+
+  await loadAllEvents();
+}
+
+async function loadAllEvents() {
+  const q = document.getElementById("search-input").value;
+  const url = q ? `${API}/api/events?per_page=40&q=${encodeURIComponent(q)}` : `${API}/api/events?per_page=40`;
+  const data = await fetchJSON(url);
+  allEvents = data.events || [];
+  if (currentTab === "all") renderGrid(allEvents);
+}
+
+async function loadRecommendations() {
+  const uid = document.getElementById("user-select").value;
+  if (!uid) return alert("Bir kullanıcı seçin.");
+  document.getElementById("grid").innerHTML = '<div class="loading">Öneriler hesaplanıyor...</div>';
+  recommendations = await fetchJSON(`${API}/api/recommend/${uid}?n=20`);
+  switchTab("rec");
+}
+
+async function loadPopular() {
+  popular = await fetchJSON(`${API}/api/popular?n=20`);
+  switchTab("pop");
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  ["all","rec","pop"].forEach(t => {
+    document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
+  });
+  if (tab === "all") renderGrid(allEvents);
+  else if (tab === "rec") renderGrid(recommendations);
+  else renderGrid(popular);
+}
+
+function renderGrid(events) {
+  const grid = document.getElementById("grid");
+  if (!events || events.length === 0) {
+    grid.innerHTML = '<div class="empty">Etkinlik bulunamadı.</div>';
+    return;
+  }
+  grid.innerHTML = events.map(e => `
+    <div class="card" onclick="openModal('${e.eventId}')">
+      <div class="card-img">${getEmoji(e.tags)}</div>
+      <div class="card-body">
+        ${e.score > 0 ? `<span class="score-badge">%${Math.round(e.score*100)}</span>` : ""}
+        <div class="card-title">${e.eventName}</div>
+        <div class="card-meta">📍 ${(e.location||"").split(",").slice(-2).join(",")} &nbsp;·&nbsp; 👥 ${e.participants}</div>
+        <div class="card-tags">${(e.tags||[]).slice(0,4).map(t => `<span class="tag">${t}</span>`).join("")}</div>
+      </div>
+    </div>`).join("");
+}
+
+function debounceSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(searchEvents, 350);
+}
+
+async function searchEvents() {
+  await loadAllEvents();
+  if (currentTab !== "all") switchTab("all");
+}
+
+async function openModal(eventId) {
+  const [e, similar] = await Promise.all([
+    fetchJSON(`${API}/api/events/${eventId}`),
+    fetchJSON(`${API}/api/events/${eventId}/similar?n=5`)
+  ]);
+
+  document.getElementById("m-title").textContent = e.eventName;
+  document.getElementById("m-meta").innerHTML =
+    `📍 ${e.location}<br>📅 ${e.date}<br>👥 ${e.participants} katılımcı`;
+  document.getElementById("m-desc").textContent = e.description;
+  document.getElementById("m-tags").innerHTML =
+    (e.tags||[]).map(t => `<span class="tag">${t}</span>`).join("");
+
+  const simEl = document.getElementById("m-similar");
+  simEl.innerHTML = similar.length
+    ? similar.map(s => `<div class="similar-item" onclick="closeModalBtn();openModal('${s.eventId}')">${getEmoji(s.tags)} ${s.eventName}</div>`).join("")
+    : "<div style='color:#aaa;font-size:13px'>Benzer etkinlik bulunamadı.</div>";
+
+  document.getElementById("modal").classList.add("open");
+}
+
+function closeModal(e) { if (e.target.id === "modal") closeModalBtn(); }
+function closeModalBtn() { document.getElementById("modal").classList.remove("open"); }
+
+init();
+</script>
+</body>
+</html>
